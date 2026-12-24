@@ -606,5 +606,38 @@ class TestSterile < Minitest::Test
     assert_fast { Sterile.strip_tags("é<p>é</p> " * 20_000) }
   end
 
+  def test_invalid_utf8_is_replaced
+    bad = "<b>a\xFFb</b> \"c\""
+    {
+      :strip_tags => "a\uFFFDb \"c\"", :smart_format => "<b>a\uFFFDb</b> “c”", :smart_format_tags => "<b>a&#65533;b</b> &ldquo;c&rdquo;",
+      :encode_entities => "<b>a&#65533;b</b> \"c\"", :decode_entities => "<b>a\uFFFDb</b> \"c\"", :plain_format => "<b>a&#65533;b</b> \"c\"",
+      :plain_format_tags => "<b>a&#65533;b</b> \"c\"", :transliterate => "<b>ab</b> \"c\"", :sterilize => "ab \"c\"", :sluggerize => "ab-c",
+      :trim_whitespace => "<b>a\uFFFDb</b> \"c\"", :titlecase => "<B>a\uFFFDB</B> \"C\""
+    }.each do |method, expected|
+      [bad, bad.b].each do |input|
+        copy = input.dup
+        assert_equal expected, Sterile.send(method, copy), "#{method} #{input.encoding}"
+        assert_equal [input, input.encoding], [copy, copy.encoding], method.to_s
+      end
+    end
+    assert_equal "<b>A\uFFFDB</b> \"C\"", Sterile.gsub_tags(bad, &:upcase)
+    text = []
+    Sterile.scan_tags(bad) { |i| text << i }
+    assert_equal ["a\uFFFDb", " \"c\""], text
+  end
+
+  def test_other_encodings_become_utf8
+    [Encoding::ISO_8859_1, Encoding::UTF_16LE, Encoding::Windows_1252].each do |encoding|
+      s = "<b>é</b> \"a\"".encode(encoding)
+      assert_equal "é \"a\"", Sterile.strip_tags(s), encoding.to_s
+      assert_equal "<b>é</b> “a”", Sterile.smart_format(s), encoding.to_s
+      assert_equal "<b>&eacute;</b> &ldquo;a&rdquo;", Sterile.smart_format_tags(s), encoding.to_s
+      assert_equal "e-a", Sterile.sluggerize(s), encoding.to_s
+      assert_equal "<b>&eacute;</b> \"a\"", Sterile.encode_entities(s), encoding.to_s
+    end
+    assert_equal "&ldquo;a&rdquo;", Sterile.smart_format_tags("\"a\"".encode("US-ASCII"))
+    assert_equal "é", Sterile.decode_entities("&eacute;".encode("US-ASCII"))
+  end
+
 end
 

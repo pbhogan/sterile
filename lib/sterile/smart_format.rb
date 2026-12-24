@@ -9,7 +9,7 @@ module Sterile
     #   %q{"He said, 'Away with you, Drake!'"}.smart_format # => “He said, ‘Away with you, Drake!’”
     #
     def smart_format(string)
-      string = string.to_s.dup
+      string = to_utf8(string.to_s)
       smart_format_rules.each do |rule|
         string.gsub! rule[0], rule[1]
       end
@@ -23,7 +23,7 @@ module Sterile
     # after a line break. Text in <pre> and <code> is left alone.
     #
     def smart_format_tags(string)
-      fragment = Nokogiri::HTML::DocumentFragment.parse string
+      fragment = Nokogiri::HTML::DocumentFragment.parse to_utf8(string)
       smart_format_text_runs(fragment).each do |run|
         move_space_before_quotes run
         texts = run.map { |node, _| node.content }

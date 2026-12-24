@@ -21,6 +21,8 @@ module Sterile
         :keep_cdata      => true
       }.merge!(options)
 
+      string = to_utf8(string)
+
       # Stripping one thing can put another together, as in <<b>i>. The limit
       # keeps hostile input from taking quadratic time.
       5.times do
@@ -41,7 +43,7 @@ module Sterile
     def gsub_tags(string, &block)
       raise "No block given" unless block_given?
 
-      fragment = Nokogiri::HTML::DocumentFragment.parse string
+      fragment = Nokogiri::HTML::DocumentFragment.parse to_utf8(string)
       fragment.traverse do |node|
         node.content = yield(node.content) if node.text?
       end
@@ -56,7 +58,7 @@ module Sterile
     def scan_tags(string, &block)
       raise "No block given" unless block_given?
 
-      fragment = Nokogiri::HTML::DocumentFragment.parse string
+      fragment = Nokogiri::HTML::DocumentFragment.parse to_utf8(string)
       fragment.traverse do |node|
         yield(node.content) if node.text?
       end

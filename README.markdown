@@ -16,6 +16,8 @@ Sterile provides functionality both as class methods on the Sterile module and a
     str.transliterate!
     str == "string" # => true
 
+Strings come back as UTF-8. Invalid bytes are replaced with U+FFFD (�).
+
 Transliterate
 -------------
 

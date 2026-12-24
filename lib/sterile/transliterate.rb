@@ -8,7 +8,7 @@ module Sterile
       raise "No block given" unless block_given?
 
       result = +""
-      string.unpack("U*").each do |codepoint|
+      to_utf8(string).unpack("U*").each do |codepoint|
         group = codepoints_data[codepoint >> 8] || []
         mapping = Array(group[codepoint & 0xFF])
         result << (yield(mapping, codepoint) || "")

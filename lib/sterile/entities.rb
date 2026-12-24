@@ -24,7 +24,7 @@ module Sterile
     # their Unicode counterparts. Anything that isn't a valid entity is left alone.
     #
     def decode_entities(string)
-      string.gsub(/&(?:#[xX]([0-9a-fA-F]{1,7})|#(\d{1,7})|([a-zA-Z0-9]+));/) do |entity|
+      to_utf8(string).gsub(/&(?:#[xX]([0-9a-fA-F]{1,7})|#(\d{1,7})|([a-zA-Z0-9]+));/) do |entity|
         codepoint = $1 ? $1.to_i(16) : $2 ? $2.to_i : html_entities_data[$3]
         valid = codepoint && codepoint.between?(1, 0x10FFFF) && !codepoint.between?(0xD800, 0xDFFF)
         valid ? [codepoint].pack("U") : entity

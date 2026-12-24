@@ -10,7 +10,7 @@ module Sterile
     #   " Hello  world! ".trim_whitespace # => "Hello world!"
     #
     def trim_whitespace(string)
-      string.gsub(/\s+/, " ").strip
+      to_utf8(string).gsub(/\s+/, " ").strip
     end
 
 
@@ -38,6 +38,18 @@ module Sterile
       slug.gsub(/\A-|-\z/, "").gsub("-") { options[:delimiter] }.downcase
     end
     alias_method :to_slug, :sluggerize
+
+
+    private
+
+    # A UTF-8 copy of a string, with anything invalid replaced by U+FFFD. Bytes
+    # with no particular encoding are taken to be UTF-8.
+    #
+    def to_utf8(string)
+      return string unless string.is_a?(String)
+      string = string.dup.force_encoding(Encoding::UTF_8) if string.encoding == Encoding::BINARY
+      string.encode(Encoding::UTF_8, :invalid => :replace, :undef => :replace).scrub
+    end
 
   end # class << self
 
