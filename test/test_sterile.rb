@@ -199,6 +199,50 @@ class TestSterile < Minitest::Test
     assert_equal "Hello world!", Sterile.trim_whitespace(" Hello  world! ")
   end
 
+  def test_smart_format_nested_closing_quotes
+    s = %q{"'I have loved you,' says the Lord. 'Yet you say, "In what way have You loved us?"'"}
+    expected = "“‘I have loved you,’ says the Lord. ‘Yet you say, “In what way have You loved us?”’”"
+    assert_equal expected, Sterile.smart_format(s.dup)
+    assert_equal "<p>#{expected}</p>", Sterile.decode_entities(Sterile.smart_format_tags("<p>#{s}</p>"))
+    assert_equal "“‘He said <em>“Why?”</em>’”", Sterile.decode_entities(Sterile.smart_format_tags(%q{"'He said <em>"Why?"</em>'"}))
+    assert_equal "‘You say, “Why?”’", Sterile.smart_format(%q{'You say, "Why?"'})
+    assert_equal "‘You say, “Why?”’ he said", Sterile.smart_format(%q{'You say, "Why?"' he said})
+    assert_equal "‘You say, “Why”’, he said", Sterile.smart_format(%q{'You say, "Why"', he said})
+    assert_equal "‘You say, “Why—”’", Sterile.smart_format(%q{'You say, "Why--"'})
+  end
+
+  def test_smart_format_nested_opening_quotes
+    assert_equal "He said, “‘Yes’ is fine”", Sterile.smart_format(%q{He said, "'Yes' is fine"})
+    assert_equal "(“‘Yes’”)", Sterile.smart_format(%q{("'Yes'")})
+    assert_equal "He said “<em>‘Yes’</em>”", Sterile.decode_entities(Sterile.smart_format_tags(%q{He said "<em>'Yes'</em>"}))
+  end
+
+  def test_smart_format_double_quote_inside_opening_single_quote
+    assert_equal "‘“Hi”’", Sterile.smart_format(%q{'"Hi"'})
+    assert_equal "He said, ‘“Hi” is fine’", Sterile.smart_format(%q{He said, '"Hi" is fine'})
+    assert_equal "“‘“Hi,” he said,’ she said”", Sterile.smart_format(%q{"'"Hi," he said,' she said"})
+    assert_equal "word—‘“Hi”’", Sterile.smart_format(%q{word--'"Hi"'})
+  end
+
+  def test_smart_format_nested_opening_quotes_after_dash
+    assert_equal "word—“‘Yes’”", Sterile.smart_format(%q{word--"'Yes'"})
+    assert_equal "word—“’Tis” and word—“’24 was”", Sterile.smart_format(%q{word--"'Tis" and word--"'24 was"})
+  end
+
+  def test_smart_format_mixed_quotes_around_slash
+    assert_equal "“one”/‘two’", Sterile.smart_format(%q{"one"/'two'})
+    assert_equal "‘one’/“two”", Sterile.smart_format(%q{'one'/"two"})
+    assert_equal "“War”/’24", Sterile.smart_format(%q{"War"/'24})
+  end
+
+  def test_smart_format_tags_nested_quotes_across_tags
+    format = ->(s) { Sterile.decode_entities(Sterile.smart_format_tags(s)) }
+    assert_equal "‘<em>“Hi”</em>’", format.(%q{'<em>"Hi"</em>'})
+    assert_equal "“<b>‘<em>“Hi”</em>’</b>”", format.(%q{"<b>'<em>"Hi"</em>'</b>"})
+    assert_equal "“‘<em>Hi</em>’<b>”</b>", format.(%q{"'<em>Hi</em>'<b>"</b>})
+    assert_equal "‘<em>“Why?</em>”<b>’</b>", format.(%q{'<em>"Why?</em>"<b>'</b>})
+  end
+
   def test_quote_slash_quote
     assert_equal "“one”/“two”", Sterile.smart_format('"one"/"two"')
     assert_equal "‘one’/‘two’", Sterile.smart_format("'one'/'two'")

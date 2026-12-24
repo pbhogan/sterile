@@ -21,6 +21,10 @@ module Sterile
         ["i'm", "i’m"],
         # The Afrikaans article ("'n man"), and "rock 'n roll".
         [/\'n(?=[\p{Z}\s])/, "’n"],
+        # Nested quotes closing together ('He said, "Why?"'): a double quote after
+        # text, then a single quote before a space, closing punctuation, another
+        # quote, a dash or the end.
+        [/(?<=[^\p{Z}\s(\[])(?<!&nbsp;)"\'(?=[\p{Z}\s,;:!?)\]"—–-]|&nbsp;|\.(?![\p{Z}\s]?\.)|\z)/, "”’"],
         # Not three hyphens ("h---"); a longer run still pairs off.
         [/(?<!-)--(?!-(?!-))|(?<=--)--/, "—"],
         ["...", "…"],
@@ -38,6 +42,8 @@ module Sterile
         [/(?<=[^\p{Z}\s(])\([rR]\)/, "®"],
         ['"/"', "”/“"],
         ["'/'", "’/‘"],
+        [/"\/\'(?=\S)(?!\d\d)/, "”/‘"],
+        [/\'\/"(?=\S)/, "’/“"],
         [/([iI][nN]\s+)\'(\d\d\D)/, "\\1’\\2"],
         [/([iI][nN]\s+)\'(\d\d)$/, "\\1’\\2"],
         [/\'(\d\d)(?!’|\'|[^’\'\s]+[’\'][\p{P}\p{Z}])([\p{P}\p{Z}])/, "’\\1\\2"],
@@ -47,7 +53,9 @@ module Sterile
         [/\'s$/, "’s"],
         [/\'(\d\d(?:’|\')?s)/, "’\\1"],
         # A quote opens after a space, a non-breaking one included.
-        [/([\p{Z}\s]|&nbsp;|\A|"|\(|\[)\'/, "\\1‘"],
+        [/([\p{Z}\s]|&nbsp;|\A|"|“|\(|\[)\'/, "\\1‘"],
+        # A double quote directly inside an opening single quote ('"Hi," he said').
+        [/‘"(?![\p{Z}\s,;:!?)\]—–]|&nbsp;|\.(?![\p{Z}\s]?\.)|\z)/, "‘“"],
         # [/(\d+)"/, "\\1″"],
         # [/(\d+)\'/, "\\1′"],
         [/(\S)\'([^\'\s])/, "\\1’\\2"],

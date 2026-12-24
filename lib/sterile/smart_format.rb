@@ -28,10 +28,11 @@ module Sterile
       fragment = Nokogiri::HTML::DocumentFragment.parse string
       smart_format_text_runs(fragment).each do |run|
         texts = run.map(&:content)
+        before = nil
         run.each_with_index do |node, index|
-          before = texts[0...index].reverse.find { |text| !text.empty? }
           after = texts[(index + 1)..-1].find { |text| !text.empty? }
           node.content = smart_format_in_context(texts[index], before, after)
+          before = "#{before}#{texts[index]}"[/.{1,8}\z/m] # Enough to tell which way a quote faces.
         end
       end
       fragment.to_html.encode_entities
@@ -92,7 +93,8 @@ module Sterile
       when nil then ""
       when /(?:--|[—–])\z/ then "—"
       when /[\p{Z}\s]\z/ then " "
-      when /[(\[{"“]\z/ then "["
+      when /(?:\A|[\p{Z}\s(\[{—–-])["'“‘]+\z/ then "[" # Opening quotes.
+      when /[(\[{“]\z/ then "["
       when /[\p{L}\p{N}]\z/ then text[-1]
       else SMART_FORMAT_NEUTRAL
       end
