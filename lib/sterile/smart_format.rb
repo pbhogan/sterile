@@ -6,11 +6,10 @@ module Sterile
 
     # Format text with proper "curly" quotes, m-dashes, copyright, trademark, etc.
     #
-    #   q{"He said, 'Away with you, Drake!'"}.smart_format # => “He said, ‘Away with you, Drake!’”
+    #   %q{"He said, 'Away with you, Drake!'"}.smart_format # => “He said, ‘Away with you, Drake!’”
     #
     def smart_format(string)
-      string = string.to_s
-      string = string.dup if string.frozen?
+      string = string.to_s.dup
       smart_format_rules.each do |rule|
         string.gsub! rule[0], rule[1]
       end
@@ -24,7 +23,7 @@ module Sterile
     # after a line break.
     #
     def smart_format_tags(string)
-      string = string.gsub(/[\p{Z}\s]+(<\/[a-zA-Z]+>)(['"][a-zA-Z])/, "\\1 \\2") # Fixes quote after whitespace + tag "<em>Dan. </em>'And"
+      string = string.gsub(/(?<![\p{Z}\s])[\p{Z}\s]+(<\/[a-zA-Z]+>)(['"][a-zA-Z])/, "\\1 \\2") # Fixes quote after whitespace + tag "<em>Dan. </em>'And"
       fragment = Nokogiri::HTML::DocumentFragment.parse string
       smart_format_text_runs(fragment).each do |run|
         texts = run.map(&:content)
@@ -35,7 +34,7 @@ module Sterile
           before = "#{before}#{texts[index]}"[/.{1,8}\z/m] # Enough to tell which way a quote faces.
         end
       end
-      fragment.to_html.encode_entities
+      encode_entities_in_html(fragment_to_html(fragment))
     end
 
 
@@ -77,36 +76,45 @@ module Sterile
     # character stands in for each neighbor while the rules run.
     #
     def smart_format_in_context(text, before, after)
-      head = smart_format_stand_in_before(before)
-      tail = smart_format_stand_in_after(after)
+      head = smart_format_stand_in_before(before, text)
+      tail = smart_format_stand_in_after(after, text)
       formatted = smart_format("#{head}#{text}#{tail}")
       if formatted.start_with?(head) && formatted.end_with?(tail) && formatted.length >= head.length + tail.length
         formatted[head.length, formatted.length - head.length - tail.length]
       else
-        smart_format(text.dup)
+        smart_format(text)
       end
     end
 
 
-    def smart_format_stand_in_before(text)
-      case text
+    # What +before+ looks like to the quotes at the start of +text+.
+    #
+    def smart_format_stand_in_before(before, text)
+      case before
       when nil then ""
       when /(?:--|[—–])\z/ then "—"
       when /[\p{Z}\s]\z/ then " "
       when /(?:\A|[\p{Z}\s(\[{—–-])["'“‘]+\z/ then "[" # Opening quotes.
+      when /"\z/ # A closing quote. Another may open right after it, but not in "expert"'s.
+        text =~ /\A["']\p{L}/ && text !~ /\A'(?:s|t|d|ll|re|ve)\b/i ? "[" : SMART_FORMAT_NEUTRAL
       when /[(\[{“]\z/ then "["
-      when /[\p{L}\p{N}]\z/ then text[-1]
+      when /[\p{L}\p{N}]\z/ then before[-1]
       else SMART_FORMAT_NEUTRAL
       end
     end
 
 
-    def smart_format_stand_in_after(text)
-      case text
+    # What +after+ looks like to the quotes at the end of +text+.
+    #
+    def smart_format_stand_in_after(after, text)
+      # A digit after a closing quote is a footnote or the like, not a year.
+      return SMART_FORMAT_NEUTRAL if after =~ /\A\p{N}/ && text =~ /[\p{L}\p{N}.,!?…]["'”’]+\z/
+
+      case after
       when nil then ""
       when /\A[\p{Z}\s]/ then " "
       when /\A\p{L}/ then "a" # Any letter will do, but "s" would end the "'s" rule.
-      when /\A[\p{N}:;]/ then text[0]
+      when /\A[\p{N}:;]/ then after[0]
       when /\A(?:[,!?)\]}]|\.(?![\p{Z}\s]?\.))/ then ","
       else SMART_FORMAT_NEUTRAL
       end

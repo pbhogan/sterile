@@ -4,8 +4,15 @@ module Sterile
 
   class << self
 
+    # The reverse of +smart_format+, more or less. Turns "curly" quotes, dashes,
+    # ellipses, copyright, trademark, etc. into plain ASCII. Works on characters
+    # and HTML entities alike, and any other character that isn't ASCII comes
+    # back as an HTML entity.
+    #
+    #   "“Wait—”".plain_format # => "\"Wait--\""
+    #
     def plain_format(string)
-      string = string.encode_entities
+      string = encode_entities(string)
       plain_format_rules.each do |rule|
         string.gsub! rule[0], rule[1]
       end
@@ -16,9 +23,11 @@ module Sterile
     # Like +plain_format+, but works with HTML/XML (somewhat).
     #
     def plain_format_tags(string)
-      string.gsub_tags do |text|
-        text.plain_format.decode_entities
-      end.encode_entities
+      html = gsub_tags(string) do |text|
+        # Escape ampersands so text that spells out an entity stays as it is.
+        decode_entities(plain_format(text.gsub("&", "&amp;")))
+      end
+      encode_entities_in_html(html)
     end
 
 

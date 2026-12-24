@@ -7,15 +7,11 @@ module Sterile
     def transmogrify(string, &block)
       raise "No block given" unless block_given?
 
-      result = ""
+      result = +""
       string.unpack("U*").each do |codepoint|
-        cg = codepoint >> 8
-        cp = codepoint & 0xFF
-        begin
-          mapping = Array(codepoints_data[cg][cp])
-          result << yield(mapping, codepoint)
-        rescue
-        end
+        group = codepoints_data[codepoint >> 8] || []
+        mapping = Array(group[codepoint & 0xFF])
+        result << (yield(mapping, codepoint) || "")
       end
 
       result
@@ -36,12 +32,12 @@ module Sterile
         :optical => false
       }.merge!(options)
 
-      if options[:optical]
-        transmogrify(string) do |mapping, codepoint|
+      transmogrify(string) do |mapping, codepoint|
+        if (9..13).include?(codepoint) # tabs and line breaks
+          codepoint.chr
+        elsif options[:optical]
           mapping[1] || mapping[0] || ""
-        end
-      else
-        transmogrify(string) do |mapping, codepoint|
+        else
           mapping[0] || mapping[1] || ""
         end
       end

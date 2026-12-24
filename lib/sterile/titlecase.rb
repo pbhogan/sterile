@@ -16,51 +16,43 @@ module Sterile
       rdquo = [8221].pack("U")
       ndash = [8211].pack("U")
 
-      string.strip!
-      string.gsub!(/\s+/, " ")
+      string = trim_whitespace(string)
       string.downcase! unless string =~ /[[:lower:]]/
 
       small_words = %w{ a an and as at(?!&t) but by en for if in nor of on or the to v[.]? via vs[.]? }.join("|")
+      entity = /&(?:\#\w+|[[:alpha:]][[:alnum:]]+);/
       apos = / (?: ['#{rsquo}] [[:lower:]]* )? /xu
 
       string.gsub!(
         /
+          (?<entity> #{entity} )
+          |
           \b
-          ([_\*]*)
+          (?<open> [_\*]*+ )
           (?:
-            ( [-\+\w]+ [@.\:\/] [-\w@.\:\/]+ #{apos} )      # URL, domain, or email
+            # The length limit keeps long chains of dashes from taking quadratic time.
+            (?<url> [-\+\w]{1,255} [@.\:\/] [-\w@.\:\/]+ #{apos} )      # URL, domain, or email
             |
-            ( (?i: #{small_words} ) #{apos} )               # or small word, case-insensitive
+            (?<small> (?i: #{small_words} ) #{apos} )               # or small word, case-insensitive
             |
-            ( [[:alpha:]] [[:lower:]'#{rsquo}()\[\]{}]* #{apos} )  # or word without internal caps
+            (?<word> [[:alpha:]] [[:lower:]'#{rsquo}()\[\]{}]* #{apos} )  # or word without internal caps
             |
-            ( [[:alpha:]] [[:alpha:]'#{rsquo}()\[\]{}]* #{apos} )  # or some other word
+            (?<other> [[:alpha:]] [[:alpha:]'#{rsquo}()\[\]{}]* #{apos} )  # or some other word
           )
-          ([_\*]*)
+          (?<close> [_\*]*)
           \b
         /xu
-      ) do
-        ($1 ? $1 : "") +
-        ($2 ? $2 : ($3 ? $3.downcase : ($4 ? $4.downcase.capitalize : $5))) +
-        ($6 ? $6 : "")
-      end
-
-      if RUBY_VERSION < "1.9.0"
-        string.gsub!(
-          /
-            \b
-            ([:alpha:]+)
-            (#{ndash})
-            ([:alpha:]+)
-            \b
-          /xu
-        ) do
-          $1.downcase.capitalize + $2 + $1.downcase.capitalize
-        end
+      ) do |match|
+        m = Regexp.last_match
+        next match if m[:entity]
+        text = m[:url] || (m[:small] && m[:small].downcase) || (m[:word] && m[:word].capitalize) || m[:other]
+        "#{m[:open]}#{text}#{m[:close]}"
       end
 
       string.gsub!(
         /
+          #{entity}
+          |
           (
             \A [[:punct:]]*     # start of title
             | [:.;?!][ ]+       # or of subsentence
@@ -69,13 +61,14 @@ module Sterile
           ( #{small_words} )    # followed by a small-word
           \b
         /xiu
-      ) do
+      ) do |match|
+        next match unless $2
         $1 + $2.downcase.capitalize
       end
 
       string.gsub!(
         /
-          \b
+          \b (?<!&)
           ( #{small_words} )    # small-word
           (?=
             [[:punct:]]* \Z     # at the end of the title
@@ -100,7 +93,7 @@ module Sterile
         $1 + $2.downcase
       end
 
-      string.gsub!(/q&a/i, 'Q&A')
+      string.gsub!(/\bq&a(?=s?\b)/i, 'Q&A')
 
       string
     end

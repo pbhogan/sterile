@@ -7,7 +7,7 @@ module Sterile
     # Trim whitespace from start and end of string and remove any redundant
     # whitespace in between.
     #
-    #   " Hello  world! ".transliterate # => "Hello world!"
+    #   " Hello  world! ".trim_whitespace # => "Hello world!"
     #
     def trim_whitespace(string)
       string.gsub(/\s+/, " ").strip
@@ -34,7 +34,8 @@ module Sterile
         :delimiter => "-"
       }.merge!(options)
 
-      sterilize(string).strip.gsub(/\s+/, "-").gsub(/[^a-zA-Z0-9\-]/, "").gsub(/-+/, options[:delimiter]).downcase
+      slug = sterilize(string).gsub(/\s+/, "-").gsub(/[^a-zA-Z0-9\-]/, "").squeeze("-")
+      slug.gsub(/\A-|-\z/, "").gsub("-") { options[:delimiter] }.downcase
     end
     alias_method :to_slug, :sluggerize
 

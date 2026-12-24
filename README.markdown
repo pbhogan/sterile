@@ -6,7 +6,7 @@ Sterilize your strings! Transliterate, generate slugs, smart format, strip tags,
 Usage
 -----
 
-Sterile provides functionality both as class methods on the Sterile module and as extensions to the String class. Each function also has a "bang" version to replace the string in place.
+Sterile provides functionality both as class methods on the Sterile module and as extensions to the String class. Each function (except `scan_tags`) also has a "bang" version to replace the string in place.
 
     Sterile.transliterate("šţɽĩɳģ") # => "string"
 
@@ -30,20 +30,29 @@ Smart Format
 
 Format text with proper "curly" quotes, m-dashes, copyright, trademark, etc.
 
-    q{"He said, 'Away with you, Drake!'"}.smart_format
+    %q{"He said, 'Away with you, Drake!'"}.smart_format
     # => “He said, ‘Away with you, Drake!’”
 
 You can also use smart formatting with HTML:
 
     %q{"He said, <b>'Away with you, Drake!'</b>"}.smart_format_tags
-    # => "&ldquo;He said, <b>&lsquo;Away with you, Drake!&rsquo;</b>&ldquo;"
+    # => "&ldquo;He said, <b>&lsquo;Away with you, Drake!&rsquo;</b>&rdquo;"
+
+Plain Format
+------------
+
+The reverse of smart format, more or less. Turns "curly" quotes, dashes, ellipses, etc. into plain ASCII. Any other character that isn't ASCII comes back as an HTML entity.
+
+    "“Wait—”".plain_format # => "\"Wait--\""
+
+Use `plain_format_tags` with HTML.
 
 Entities
 --------
 
-Turn Unicode characters into their HTML equivilents. If a valid HTML entity is not possible, it will create a numeric entity.
+Turn Unicode characters into their HTML equivalents. If a valid HTML entity is not possible, it will create a numeric entity.
 
-    q{“Economy Hits Bottom,” ran the headline}.encode_entities # => "&ldquo;Economy Hits Bottom,&rdquo; ran the headline"
+    %q{“Economy Hits Bottom,” ran the headline}.encode_entities # => "&ldquo;Economy Hits Bottom,&rdquo; ran the headline"
 
 Turn HTML entities into unicode characters:
 
@@ -83,7 +92,7 @@ Transliterate to ASCII and strip out any HTML/XML tags.
 
 Trim whitespace from start and end of string and remove any redundant whitespace in between.
 
-    " Hello  world! ".transliterate # => "Hello world!"
+    " Hello  world! ".trim_whitespace # => "Hello world!"
 
 Iterate over all text in between HTML/XML tags and yield text to a block, replace by what the block returns.
 
@@ -93,10 +102,10 @@ Iterate over all text in between HTML/XML tags and yield to a block.
 
     "Only <i>output</i> the <b>text</b> in this".scan_tags { |t| puts t }
 
-Warning / To Do
----------------
+Notes
+-----
 
-All the *_tags functions are based on a regular expressions. Yes, I know this is [wrong](http://stackoverflow.com/questions/1732348/regex-match-open-tags-except-xhtml-self-contained-tags/1732454#1732454) and I plan to using a proper parser for it in the future.
+The `gsub_tags`, `scan_tags`, `smart_format_tags` and `plain_format_tags` functions parse HTML with Nokogiri. `strip_tags` is based on regular expressions.
 
 Installation
 ------------
