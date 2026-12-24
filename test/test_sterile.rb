@@ -153,6 +153,19 @@ class TestSterile < Minitest::Test
     assert_equal "nasty", Sterile.sterilize("<b>nåsty</b>")
   end
 
+  def test_sterilize_keeps_text_in_guillemets
+    assert_each :sterilize,
+      "La prophetie de Habacuc «Au temps de la fin, elle parlera»" => "La prophetie de Habacuc <<Au temps de la fin, elle parlera>>",
+      "« <b>é</b> »" => "<< e >>",
+      "‹mot›"        => "<mot>",
+      "《书》"         => "<<Shu >>"
+    assert_equal "la-prophetie-au-temps", Sterile.sluggerize("La prophétie «Au temps»")
+  end
+
+  def test_sterilize_trims_transliterated_whitespace
+    assert_equal "a b", Sterile.sterilize("\u00A0a \u00A0 b\u2003")
+  end
+
   def test_strip_tags
     s = 'Visit <a href="http://example.com">site!</a>'
     assert_equal "Visit site!", Sterile.strip_tags(s)

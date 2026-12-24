@@ -14,12 +14,17 @@ module Sterile
     end
 
 
-    # Transliterate to ASCII and strip out any HTML/XML tags.
+    # Strip out any HTML/XML tags and transliterate to ASCII.
+    #
+    # Tags are stripped first, since characters such as « and ‹ transliterate to
+    # "<<" and "<", and the text after them would be taken for a tag. This does
+    # mean the result can contain what looks like a tag, so escape it before
+    # inserting it into HTML.
     #
     #   "<b>nåsty</b>".sterilize # => "nasty"
     #
     def sterilize(string)
-      strip_tags(transliterate(string))
+      trim_whitespace(transliterate(strip_tags(string)))
     end
 
 
