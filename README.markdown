@@ -111,6 +111,15 @@ Notes
 
 The `gsub_tags`, `scan_tags`, `smart_format_tags` and `plain_format_tags` functions parse HTML with Nokogiri. `strip_tags` is based on regular expressions.
 
+To Do
+-----
+
+For 1.1.0, since it changes the slugs of existing titles:
+
+- `sluggerize` should replace punctuation with the delimiter instead of dropping it, so "2 Peter 3:9" becomes "2-peter-3-9" (not "2-peter-39") and "Either/Or" becomes "either-or" (not "eitheror").
+- It should still close up apostrophes ("it's" → "its"), the dots in abbreviations ("U.S." → "us") and thousands commas ("7,000" → "7000").
+- Add an option to spell out "&" as "and".
+
 Installation
 ------------
 

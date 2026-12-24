@@ -360,6 +360,16 @@ class TestSterile < Minitest::Test
     assert_equal "a\\0b", Sterile.sluggerize("a b", :delimiter => "\\0")
   end
 
+  def test_sluggerize_decodes_entities
+    assert_each :sluggerize,
+      "It&#8217;s Time"             => "its-time",
+      "Faith &amp; Works"           => "faith-works",
+      "Faith&nbsp;Works"            => "faith-works",
+      "<i>Caf&eacute;</i> &mdash; &ldquo;Hope&rdquo;" => "cafe-hope",
+      "1 &lt; 2 &lt;b&gt;"          => "1-2-b",
+      "Q&A &bogus; R&amp;D"         => "qa-bogus-rd"
+  end
+
   def test_strip_tags_comments
     assert_each :strip_tags,
       "a <!-- one - two --> b"              => "a b",

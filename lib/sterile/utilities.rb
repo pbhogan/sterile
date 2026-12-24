@@ -25,7 +25,8 @@ module Sterile
 
     # Transliterate to ASCII, downcase and format for URL permalink/slug
     # by stripping out all non-alphanumeric characters and replacing spaces
-    # with a delimiter (defaults to '-').
+    # with a delimiter (defaults to '-'). HTML tags are stripped and entities
+    # are decoded first.
     #
     #   "Hello World!".sluggerize # => "hello-world"
     #
@@ -34,7 +35,8 @@ module Sterile
         :delimiter => "-"
       }.merge!(options)
 
-      slug = sterilize(string).gsub(/\s+/, "-").gsub(/[^a-zA-Z0-9\-]/, "").squeeze("-")
+      text = transliterate(decode_entities(sterilize(string)))
+      slug = text.gsub(/\s+/, "-").gsub(/[^a-zA-Z0-9\-]/, "").squeeze("-")
       slug.gsub(/\A-|-\z/, "").gsub("-") { options[:delimiter] }.downcase
     end
     alias_method :to_slug, :sluggerize
