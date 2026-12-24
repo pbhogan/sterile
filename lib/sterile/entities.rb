@@ -38,14 +38,9 @@ module Sterile
     # again: in comments, scripts and styles.
     #
     def encode_entities_in_html(html)
-      result = +""
-      position = 0
-      html.scan(/<!--.*?-->|<(script|style)\b.*?<\/\1\s*>/mi) do
-        match = Regexp.last_match
-        result << encode_entities(html[position...match.begin(0)]) << match[0]
-        position = match.end(0)
+      html.gsub(/(<!--.*?-->|<(script|style)\b.*?<\/\2\s*>)|[^\t-\r -~]+/mi) do |match|
+        $1 || encode_entities(match)
       end
-      result << encode_entities(html[position..-1])
     end
 
 

@@ -38,6 +38,8 @@ You can also use smart formatting with HTML:
     %q{"He said, <b>'Away with you, Drake!'</b>"}.smart_format_tags
     # => "&ldquo;He said, <b>&lsquo;Away with you, Drake!&rsquo;</b>&rdquo;"
 
+Text in `<pre>` and `<code>` is left alone.
+
 Plain Format
 ------------
 
@@ -72,7 +74,7 @@ Format text appropriately for titles. This method is much smarter than ActiveSup
 Strip Tags
 ----------
 
-Remove HTML/XML tags from text. Also strips out comments, PHP and ERB style tags.
+Remove HTML/XML tags from text. Also strips out comments, PHP and ERB style tags. Text in separate blocks stays separated by a space.
 
     'Visit our <a href="http://example.com">website!</a>'.strip_tags # => "Visit our website!"
 

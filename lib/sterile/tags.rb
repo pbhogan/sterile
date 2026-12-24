@@ -8,6 +8,8 @@ module Sterile
 
     # Remove HTML/XML tags from text. Also strips out comments, PHP and ERB style tags.
     # CDATA is considered text unless :keep_cdata => false is specified.
+    # Text in separate blocks, or on either side of a <br>, stays separated by a
+    # space if there is no whitespace there already.
     # Redundant whitespace will be removed unless :keep_whitespace => true is specified.
     #
     # This is not an HTML sanitizer: malformed markup can survive, so escape the
@@ -68,7 +70,9 @@ module Sterile
     HTML_DATA = /(?:[A-Za-z0-9]+|'[^']*?'|"[^"]*?")/
     HTML_ATTR = /#{HTML_NAME}(?:\s*=\s*#{HTML_DATA})?/
     HTML_TAG  = /<\/?#{HTML_NAME}(?:\s+#{HTML_ATTR}(?:\s+#{HTML_ATTR})*)?\s*\/?>/i
-    private_constant :HTML_NAME, :HTML_DATA, :HTML_ATTR, :HTML_TAG
+    HTML_BLOCK_TAG = /\A<\/?(?:#{HTML_BLOCK_TAGS.join('|')})(?![\w:-])/i
+    BLOCK_BOUNDARY = "\x1D" # Marks where a block tag was. It's a control character no text should have.
+    private_constant :HTML_NAME, :HTML_DATA, :HTML_ATTR, :HTML_TAG, :HTML_BLOCK_TAG, :BLOCK_BOUNDARY
 
     # Every pattern here that looks for a terminator also matches through to the
     # end without one, and then the text is kept. Otherwise it would be scanned
@@ -100,21 +104,44 @@ module Sterile
         match.end_with?('>') ? '' : match
       end
 
-      string = string.gsub(HTML_TAG, '')
+      string = string.gsub(HTML_TAG) { |tag| tag_replacement(tag) }
 
       # Any remaining tags, whatever their attributes look like. A quoted value
       # may contain ">". If that means the tag never closes, disregard quotes.
-      string.gsub(/<\/?[a-z](?>(?:=\s*"[^"]*"|=\s*'[^']*'|[^>])*)(?:>|\z)/i) do |match|
-        match.end_with?('>') ? '' : strip_each_closed(match, /<\/?[a-z][^>]*>/i)
+      string = string.gsub(/<\/?[a-z](?>(?:=\s*"[^"]*"|=\s*'[^']*'|[^>])*)(?:>|\z)/i) do |match|
+        next tag_replacement(match) if match.end_with?('>')
+        strip_each_closed(match, /<\/?[a-z][^>]*>/i) { |tag| tag_replacement(tag) }
+      end
+
+      separate_blocks(string)
+    end
+
+
+    def tag_replacement(tag)
+      tag =~ HTML_BLOCK_TAG ? BLOCK_BOUNDARY : ''
+    end
+
+
+    # Turn block boundaries into a space, unless there's whitespace already or
+    # no text on one side.
+    #
+    def separate_blocks(string)
+      return string unless string.include?(BLOCK_BOUNDARY)
+      string.gsub(/(\A)?[\s#{BLOCK_BOUNDARY}]+(\z)?/) do |match|
+        next match unless match.include?(BLOCK_BOUNDARY)
+        whitespace = match.delete(BLOCK_BOUNDARY)
+        whitespace.empty? && !$1 && !$2 ? ' ' : whitespace
       end
     end
 
 
-    # Remove every match of a pattern that ends in ">", looking no further than
-    # the last ">" there is.
+    # Remove every match of a pattern that ends in ">", or replace it with what
+    # the block returns, looking no further than the last ">" there is.
     #
     def strip_each_closed(string, pattern)
-      string.sub(/\A.*>/m) { |closed| closed.gsub(pattern, '') }
+      string.sub(/\A.*>/m) do |closed|
+        closed.gsub(pattern) { |match| block_given? ? yield(match) : '' }
+      end
     end
 
 

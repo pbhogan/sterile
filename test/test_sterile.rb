@@ -572,5 +572,39 @@ class TestSterile < Minitest::Test
       "THE QUICK BROWN FOX"                  => "The Quick Brown Fox"
   end
 
+  def test_smart_format_tags_leaves_code_alone
+    ["<pre>x = \"y\" -- 'z'...\n</pre>", "<code>a[\"b\"] 2x4 (c) 2020</code>", "<pre><code><span>x = \n  </span>\"y\"</code></pre>", "<CODE>'a'</CODE>".downcase].each do |s|
+      assert_equal s, Sterile.smart_format_tags(s)
+    end
+    assert_smart_format_tags(
+      %q{Use "<code>'x'</code>" and '<code>"y"</code>'.} => "Use “<code>'x'</code>” and ‘<code>\"y\"</code>’.",
+      %q{<code>nil</code>'s "value"}                      => "<code>nil</code>’s “value”",
+      %q{<code>a </code>"b" <em>c </em>"d"}               => "<code>a </code>“b” <em>c</em> “d”",
+      %q{<p>"a"</p><pre>"b"</pre><p>"c"</p>}              => %q{<p>“a”</p><pre>"b"</pre><p>“c”</p>}
+    )
+  end
+
+  def test_strip_tags_separates_blocks
+    cases = {
+      "<p>one</p><p>two</p>"                       => "one two",
+      "one<br>two<br/>three<hr />four"             => "one two three four",
+      "<ul><li>a</li><li class=x/y>b</li></ul>c"   => "a b c",
+      "<TABLE><tr><td>1</td><td>2</td></tr></TABLE>" => "1 2",
+      "<h1>Title</h1>text"                         => "Title text",
+      "<p>one</p>\n\n<p>two</p>"                   => nil,
+      "a<b>b</b>c <pre-x>d</pre-x>e<param>f"       => "abc def"
+    }
+    cases.each do |input, expected|
+      assert_equal expected || "one two", Sterile.strip_tags(input), input
+      assert_equal expected || "one\n\ntwo", Sterile.strip_tags(input, :keep_whitespace => true), input
+    end
+    assert_equal "hello-world", Sterile.sluggerize("<p>Hello</p><p>World</p>")
+  end
+
+  def test_tags_methods_are_fast_with_many_nodes
+    assert_fast { Sterile.smart_format_tags("é<!-- é --><b>'a' </b>" * 5_000) }
+    assert_fast { Sterile.strip_tags("é<p>é</p> " * 20_000) }
+  end
+
 end
 
