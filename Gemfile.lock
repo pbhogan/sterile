@@ -7,11 +7,15 @@ PATH
 GEM
   remote: https://rubygems.org/
   specs:
-    minitest (5.18.0)
+    drb (2.3.2)
+    minitest (6.1.0)
+      drb (~> 2.0)
+      prism (>= 1.5, < 3)
     nokogiri (1.19.7-arm64-darwin)
       racc (~> 1.4)
+    prism (2.3.0-arm64-darwin)
     racc (1.8.1)
-    rake (13.0.6)
+    rake (13.4.2)
 
 PLATFORMS
   arm64-darwin
