@@ -158,6 +158,34 @@ class TestSterile < Minitest::Test
     assert_equal "Visit site!", Sterile.strip_tags(s)
   end
 
+  def test_strip_tags_with_unquoted_attribute_values
+    assert_equal "link", Sterile.strip_tags(+"<a href=http://example.com/a?b=c>link</a>")
+    assert_equal "x", Sterile.strip_tags(+"<b>x</b><img src=x onerror=alert(1)>")
+    assert_equal "", Sterile.strip_tags(+"<svg/onload=alert(1)>")
+  end
+
+  def test_strip_tags_with_quotes_in_attributes
+    assert_equal "", Sterile.strip_tags(+'<img src="x" onerror="alert(1)">')
+    assert_equal "a b", Sterile.strip_tags(+'a <img alt=">" src=x onerror=alert(1)>b')
+    assert_equal "a b", Sterile.strip_tags(+"a <img alt = '>' src=x onerror=alert(1)>b")
+    # A quote that doesn't open a value is just another character.
+    assert_equal "a b", Sterile.strip_tags(+"a <img src=x' onerror=alert(1)>b")
+    assert_equal "a b", Sterile.strip_tags(+'a <img src="x onerror=alert(1)>b')
+  end
+
+  def test_strip_tags_with_unclosed_tag
+    assert_equal "a <b", Sterile.strip_tags(+"a <b")
+    # The quoted value hides every ">", so the first tag never closes.
+    assert_equal 'a b"', Sterile.strip_tags(+'a <i x="><img src=x onerror=alert(1)>b"')
+  end
+
+  def test_strip_tags_leaves_text_alone
+    assert_equal "1 < 2 and 3 > 2", Sterile.strip_tags(+"1 < 2 and 3 > 2")
+    assert_equal "I <3 you, really :>", Sterile.strip_tags(+"I <3 you, really :>")
+    assert_equal "a & b", Sterile.strip_tags(+"<!-- note --><![CDATA[a & b]]>")
+    assert_equal "a  b", Sterile.strip_tags(+"<i>a</i>  <a href=/b>b</a>", :keep_whitespace => true)
+  end
+
   def test_titlecase
     s = "Q&A: 'That's what happens'"
     assert_equal "Q&A: 'That's What Happens'", Sterile.titlecase(s)

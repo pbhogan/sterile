@@ -67,6 +67,8 @@ Remove HTML/XML tags from text. Also strips out comments, PHP and ERB style tags
 
     'Visit our <a href="http://example.com">website!</a>'.strip_tags # => "Visit our website!"
 
+Note: this is not an HTML sanitizer. Malformed markup can survive, so escape the result before inserting it into HTML.
+
 Miscellaneous
 -------------
 

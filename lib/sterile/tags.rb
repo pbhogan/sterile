@@ -10,6 +10,9 @@ module Sterile
     # CDATA is considered text unless :keep_cdata => false is specified.
     # Redundant whitespace will be removed unless :keep_whitespace => true is specified.
     #
+    # This is not an HTML sanitizer: malformed markup can survive, so escape the
+    # result before inserting it into HTML.
+    #
     def strip_tags(string, options = {})
       options = {
         :keep_whitespace => false,
@@ -44,6 +47,15 @@ module Sterile
         /xi,
         ''
       )
+
+      # Strip any remaining tags, whatever their attributes look like. A quoted
+      # value may contain ">". A tag that never closes matches through to the end,
+      # so the rest is scanned only once more (without regard to quotes) instead
+      # of again from every "<", which would be quadratic.
+      string.gsub!(/<\/?[a-z](?>(?:=\s*"[^"]*"|=\s*'[^']*'|[^>])*)(?:>|\z)/i) do |tag|
+        next '' if tag.end_with?('>')
+        tag.sub(/\A.*>/m) { |closed| closed.gsub(/<\/?[a-z][^>]*>/i, '') }
+      end
 
       options[:keep_whitespace] ? string : trim_whitespace(string)
     end
