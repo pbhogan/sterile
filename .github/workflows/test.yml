@@ -12,13 +12,22 @@ on:
 jobs:
   test:
     strategy:
-      max-parallel: 3
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        ruby-version: [head, 3.2, 3.1, 3.0, 2.7, 2.5]
-    runs-on: ${{ matrix.os }}-latest
+        ruby-version: ['head', '4.0', '3.4', '3.3', '3.2', '3.1', '3.0', '2.7', '2.5']
+        exclude:
+          # Not available for macOS on ARM.
+          - os: macos-latest
+            ruby-version: '2.5'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    continue-on-error: ${{ matrix.ruby-version == 'head' }}
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v7
+      # The lockfile is for local development: it only has gems for one platform,
+      # and no single version of Nokogiri supports every Ruby here.
+      - run: rm Gemfile.lock
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: ${{ matrix.ruby-version }}
