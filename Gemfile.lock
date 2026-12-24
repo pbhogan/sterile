@@ -8,13 +8,13 @@ GEM
   remote: https://rubygems.org/
   specs:
     minitest (5.18.0)
-    nokogiri (1.14.3-arm64-darwin)
+    nokogiri (1.19.7-arm64-darwin)
       racc (~> 1.4)
-    racc (1.6.2)
+    racc (1.8.1)
     rake (13.0.6)
 
 PLATFORMS
-  arm64-darwin-22
+  arm64-darwin
 
 DEPENDENCIES
   minitest
@@ -22,4 +22,4 @@ DEPENDENCIES
   sterile!
 
 BUNDLED WITH
-   2.4.6
+  4.0.17
